@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>HOD Dashboard - CMR Gate Pass</title>
+    <title>HOD Dashboard - Gate Pass</title>
     <style>
       * {
         margin: 0;
@@ -183,7 +183,10 @@
   </head>
   <body>
     <div class="header">
-      <h1>CMR Gate Pass - HOD Dashboard</h1>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <img src="/static/logo.jpeg" alt="College Logo" style="height: 40px; border-radius: 50%;">
+        <h1>Gate Pass - HOD Dashboard</h1>
+      </div>
       <div class="user-info">
         <img
           src="/photos/{{ session.get('username') }}.jpg"
@@ -468,9 +471,12 @@
       </div>
     </div>
 
+    <script id="approved-data" type="application/json">
+      {{ faculty_approved_all|tojson }}
+    </script>
     <script>
       // Store all approved requests for client-side filtering
-      const allApprovedRequests = {{ faculty_approved_all|tojson }};
+      const allApprovedRequests = JSON.parse(document.getElementById('approved-data').textContent);
 
       function filterByMonth() {
           const month = document.getElementById('month-select').value;

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Faculty Dashboard - CMR Gate Pass</title>
+    <title>Faculty Dashboard - Gate Pass</title>
     <style>
         * {
             margin: 0;
@@ -179,7 +179,10 @@
 </head>
 <body>
     <div class="header">
-        <h1>CMR Gate Pass - Faculty Dashboard</h1>
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <img src="/static/logo.jpeg" alt="College Logo" style="height: 40px; border-radius: 50%;">
+            <h1>Gate Pass - Faculty Dashboard</h1>
+        </div>
         <div class="user-info">
             <img src="/photos/{{ session.get('username') }}.jpg" alt="User Photo" onerror="this.style.display='none';">
             <div>

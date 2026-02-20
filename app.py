@@ -54,7 +54,7 @@ def health_check():
     return jsonify({
         'status': 'healthy',
         'timestamp': datetime.now().isoformat(),
-        'service': 'CMR Gate Pass Management System'
+        'service': 'Gate Pass Management System'
     }), 200
 
 def prioritize_text(text):

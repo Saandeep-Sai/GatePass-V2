@@ -1,265 +1,283 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Security Dashboard - Gate Pass Scanner</title>
-    <script src="https://unpkg.com/html5-qrcode"></script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-        
-        body {
-            background-color: #f5f7fa;
-        }
-        
-        .header {
-            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
-            color: white;
-            padding: 15px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .container {
-            max-width: 1200px;
-            margin: 20px auto;
-            padding: 0 20px;
-        }
-        
-        .card {
-            background: white;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            padding: 20px;
-            margin-bottom: 20px;
-        }
-        
-        .scanner-container {
-            text-align: center;
-            padding: 20px;
-        }
-        
-        #reader {
-            width: 100%;
-            max-width: 500px;
-            margin: 0 auto;
-        }
-        
-        .btn {
-            padding: 12px 24px;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 16px;
-            font-weight: 600;
-            margin: 5px;
-        }
-        
-        .btn-primary {
-            background-color: #2575fc;
-            color: white;
-        }
-        
-        .btn-success {
-            background-color: #28a745;
-            color: white;
-        }
-        
-        .btn-danger {
-            background-color: #dc3545;
-            color: white;
-        }
-        
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-        
-        th, td {
-            padding: 12px;
-            text-align: left;
-            border-bottom: 1px solid #ddd;
-        }
-        
-        th {
-            background-color: #f8f9fa;
-            font-weight: 600;
-        }
-        
-        .status-valid {
-            color: #28a745;
-            font-weight: 600;
-        }
-        
-        .status-used {
-            color: #dc3545;
-            font-weight: 600;
-        }
-        
-        .alert {
-            padding: 15px;
-            border-radius: 5px;
-            margin: 15px 0;
-        }
-        
-        .alert-success {
-            background-color: #d4edda;
-            color: #155724;
-        }
-        
-        .alert-error {
-            background-color: #f8d7da;
-            color: #721c24;
-        }
-    </style>
-</head>
-<body>
-    <div class="header">
-        <h1>Security Dashboard - Gate Pass Scanner</h1>
-        <a href="/logout" style="color: white; text-decoration: none;">Logout</a>
-    </div>
-    
-    <div class="container">
-        <div class="card">
-            <h2>QR Code Scanner</h2>
-            <div class="scanner-container">
-                <div id="reader"></div>
-                <button class="btn btn-primary" id="startScan">Start Scanner</button>
-                <button class="btn btn-danger" id="stopScan" style="display:none;">Stop Scanner</button>
-            </div>
-            <div id="scanResult"></div>
+{% extends "base.html" %}
+{% block title %}Security Dashboard — Gate Pass{% endblock %}
+
+{% block navbar %}
+<nav class="navbar navbar-expand-lg navbar-custom">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand" href="{{ url_for('security.dashboard') }}">
+            <img src="{{ url_for('static', filename='logo.jpeg') }}" alt="College Logo" style="height: 36px; border-radius: 50%; margin-right: 8px;">
+            <i class="bi bi-qr-code-scan me-2"></i>Gate Pass
+        </a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+            <i class="bi bi-list text-white" style="font-size: 1.5rem;"></i>
+        </button>
+        <div class="collapse navbar-collapse" id="nav">
+            <ul class="navbar-nav ms-auto align-items-center gap-2">
+                <li class="nav-item">
+                    <span class="nav-link"><i class="bi bi-person-circle me-1"></i>{{ security_name }}</span>
+                </li>
+                <li class="nav-item">
+                    <span class="badge bg-danger">Security</span>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-1"></i>Logout</a>
+                </li>
+            </ul>
         </div>
-        
-        <div class="card">
-            <h2>Today's Checkout Log</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Student ID</th>
-                        <th>Name</th>
-                        <th>Reason</th>
-                        <th>Checkout Time</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody id="checkoutLog">
-                    {% for log in checkout_logs %}
-                    <tr>
-                        <td>{{ log.student_id }}</td>
-                        <td>{{ log.name }}</td>
-                        <td>{{ log.reason }}</td>
-                        <td>{{ log.checkouttime }}</td>
-                        <td><span class="status-used">Used</span></td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="5" style="text-align:center;">No checkouts today</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="container py-3 fade-in">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h4 class="fw-bold mb-1">Security Gate — QR Validation</h4>
+            <p class="text-muted mb-0">Scan gate pass QR codes to verify and record exits</p>
         </div>
     </div>
 
-    <script>
-        let html5QrCode;
-        
-        document.getElementById('startScan').addEventListener('click', function() {
-            html5QrCode = new Html5Qrcode("reader");
-            
-            // Try to get rear camera on mobile
-            Html5Qrcode.getCameras().then(cameras => {
-                if (cameras && cameras.length) {
-                    // Use rear camera if available (usually last camera on mobile)
-                    const cameraId = cameras.length > 1 ? cameras[cameras.length - 1].id : cameras[0].id;
-                    
-                    html5QrCode.start(
-                        cameraId,
-                        {
-                            fps: 10,
-                            qrbox: { width: 250, height: 250 },
-                            aspectRatio: 1.0
-                        },
-                        onScanSuccess,
-                        onScanError
-                    ).then(() => {
-                        document.getElementById('startScan').style.display = 'none';
-                        document.getElementById('stopScan').style.display = 'inline-block';
-                    }).catch(err => {
-                        alert('Unable to start camera: ' + err);
-                    });
-                }
-            }).catch(err => {
-                alert('Error getting cameras: ' + err);
-            });
+    <!-- Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-6">
+            <div class="stat-card bg-white">
+                <div class="stat-value text-success">{{ used_passes|length }}</div>
+                <div class="stat-label">Passes Scanned</div>
+            </div>
+        </div>
+        <div class="col-6">
+            <div class="stat-card bg-white">
+                <div class="stat-value text-primary" id="scanStatus">Ready</div>
+                <div class="stat-label">Scanner Status</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- QR Scanner -->
+        <div class="col-lg-6">
+            <div class="card mb-3">
+                <div class="card-header py-3">
+                    <h5 class="mb-0"><i class="bi bi-camera me-2 text-primary"></i>Scan QR Code</h5>
+                </div>
+                <div class="card-body">
+                    <div id="scanner-container" class="qr-scanner-area mb-3">
+                        <div class="text-center">
+                            <i class="bi bi-camera-video" style="font-size: 3rem;"></i>
+                            <p class="mt-2">Click "Start Scanner" to activate camera</p>
+                        </div>
+                    </div>
+                    <video id="qr-video" class="w-100 rounded d-none" style="max-height: 350px; object-fit: cover;"></video>
+                    <canvas id="qr-canvas" class="d-none"></canvas>
+
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary flex-fill" id="startScanBtn" onclick="startScanner()">
+                            <i class="bi bi-camera-video me-1"></i> Start Scanner
+                        </button>
+                        <button class="btn btn-outline-secondary flex-fill d-none" id="stopScanBtn" onclick="stopScanner()">
+                            <i class="bi bi-stop-circle me-1"></i> Stop
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Manual Key Entry -->
+            <div class="card">
+                <div class="card-header py-3">
+                    <h5 class="mb-0"><i class="bi bi-keyboard me-2 text-secondary"></i>Manual Validation</h5>
+                </div>
+                <div class="card-body">
+                    <form id="manualValidateForm" onsubmit="validateManual(event)">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Enter QR Key</label>
+                            <input type="text" class="form-control" id="qrKeyInput" placeholder="e.g. 123456-abc123" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-search me-1"></i> Validate
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Validation Result + Scan Log -->
+        <div class="col-lg-6">
+            <!-- Validation Result -->
+            <div class="card mb-3 d-none" id="validationResult">
+                <div class="card-header py-3">
+                    <h5 class="mb-0"><i class="bi bi-shield-check me-2"></i>Validation Result</h5>
+                </div>
+                <div class="card-body" id="validationBody">
+                </div>
+            </div>
+
+            <!-- Recent Scan Log -->
+            <div class="card">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-clock-history me-2 text-secondary"></i>Recent Scans</h5>
+                    <span class="badge bg-secondary">{{ used_passes|length }}</span>
+                </div>
+                <div class="card-body p-0">
+                    {% if used_passes %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr><th>Name</th><th>Role</th><th>Exit Time</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for req in used_passes[:20] %}
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold">{{ req.name }}</div>
+                                        <small class="text-muted">{{ req.requested_by }}</small>
+                                    </td>
+                                    <td><span class="badge bg-{{ 'info' if req.role == 'student' else 'primary' }}">{{ req.role|title }}</span></td>
+                                    <td class="text-nowrap">{{ req.exit_timestamp[:19] if req.exit_timestamp else 'N/A' }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="bi bi-qr-code" style="font-size: 2rem;"></i>
+                        <p class="mt-2 mb-0">No passes scanned yet</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let videoStream = null;
+let scanInterval = null;
+
+function startScanner() {
+    const video = document.getElementById('qr-video');
+    const container = document.getElementById('scanner-container');
+    const startBtn = document.getElementById('startScanBtn');
+    const stopBtn = document.getElementById('stopScanBtn');
+
+    document.getElementById('scanStatus').textContent = 'Scanning...';
+
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+        .then(stream => {
+            videoStream = stream;
+            video.srcObject = stream;
+            video.play();
+            container.classList.add('d-none');
+            video.classList.remove('d-none');
+            startBtn.classList.add('d-none');
+            stopBtn.classList.remove('d-none');
+            scanInterval = setInterval(() => scanFrame(video), 500);
+        })
+        .catch(err => {
+            document.getElementById('scanStatus').textContent = 'Error';
+            alert('Camera access denied or not available: ' + err.message);
         });
-        
-        document.getElementById('stopScan').addEventListener('click', function() {
-            html5QrCode.stop().then(() => {
-                document.getElementById('startScan').style.display = 'inline-block';
-                document.getElementById('stopScan').style.display = 'none';
-            });
-        });
-        
-        function onScanSuccess(decodedText, decodedResult) {
-            // Stop scanning after successful scan
-            html5QrCode.stop();
-            document.getElementById('startScan').style.display = 'inline-block';
-            document.getElementById('stopScan').style.display = 'none';
-            
-            // Extract key from URL - matches both full URL and just the key
-            const urlMatch = decodedText.match(/verifyqr\/(\d+)/);
-            if (urlMatch) {
-                const key = urlMatch[1];
-                validateAndCheckout(key);
-            } else if (/^\d{6}$/.test(decodedText)) {
-                // If it's just a 6-digit key
-                validateAndCheckout(decodedText);
-            } else {
-                showResult('Invalid QR code format: ' + decodedText, 'error');
-            }
-        }
-        
-        function onScanError(errorMessage) {
-            // Ignore scan errors
-        }
-        
-        function validateAndCheckout(key) {
-            showResult('Validating QR code...', 'success');
-            
-            fetch(`/security/validate-qr/${key}`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
+}
+
+function stopScanner() {
+    const video = document.getElementById('qr-video');
+    const container = document.getElementById('scanner-container');
+    const startBtn = document.getElementById('startScanBtn');
+    const stopBtn = document.getElementById('stopScanBtn');
+
+    if (videoStream) {
+        videoStream.getTracks().forEach(t => t.stop());
+        videoStream = null;
+    }
+    if (scanInterval) {
+        clearInterval(scanInterval);
+        scanInterval = null;
+    }
+    video.classList.add('d-none');
+    container.classList.remove('d-none');
+    startBtn.classList.remove('d-none');
+    stopBtn.classList.add('d-none');
+    document.getElementById('scanStatus').textContent = 'Ready';
+}
+
+function scanFrame(video) {
+    const canvas = document.getElementById('qr-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0);
+
+    if ('BarcodeDetector' in window) {
+        const detector = new BarcodeDetector({ formats: ['qr_code'] });
+        detector.detect(canvas)
+            .then(barcodes => {
+                if (barcodes.length > 0) {
+                    stopScanner();
+                    validateQR(barcodes[0].rawValue);
                 }
             })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    showResult(`✓ VALID PASS<br>Student: ${data.name}<br>ID: ${data.student_id}<br>Reason: ${data.reason}<br><br>Checked out successfully!`, 'success');
-                    // Reload page to update log after 3 seconds
-                    setTimeout(() => location.reload(), 3000);
-                } else {
-                    showResult(`✗ INVALID<br>${data.message}`, 'error');
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                showResult('✗ Error validating QR code. Please try again.', 'error');
-            });
-        }
-        
-        function showResult(message, type) {
-            const resultDiv = document.getElementById('scanResult');
-            resultDiv.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
-        }
-    </script>
-</body>
-</html>
+            .catch(() => {});
+    }
+}
+
+function validateQR(data) {
+    const csrfToken = document.querySelector('[name=csrf_token]').value;
+    fetch('{{ url_for("security.validate_qr_route") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `qr_data=${encodeURIComponent(data)}&csrf_token=${encodeURIComponent(csrfToken)}`
+    })
+    .then(r => r.json())
+    .then(result => showResult(result))
+    .catch(e => showResult({ success: false, message: 'Network error: ' + e.message }));
+}
+
+function validateManual(e) {
+    e.preventDefault();
+    const key = document.getElementById('qrKeyInput').value.trim();
+    const csrfToken = document.querySelector('[name=csrf_token]').value;
+
+    fetch('{{ url_for("security.validate_qr_route") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `qr_key=${encodeURIComponent(key)}&csrf_token=${encodeURIComponent(csrfToken)}`
+    })
+    .then(r => r.json())
+    .then(result => showResult(result))
+    .catch(e => showResult({ success: false, message: 'Network error: ' + e.message }));
+}
+
+function showResult(result) {
+    const card = document.getElementById('validationResult');
+    const body = document.getElementById('validationBody');
+    card.classList.remove('d-none');
+
+    if (result.success) {
+        document.getElementById('scanStatus').textContent = 'Valid ✓';
+        body.innerHTML = `
+            <div class="text-center">
+                <i class="bi bi-check-circle-fill text-success" style="font-size: 3rem;"></i>
+                <h5 class="mt-2 text-success fw-bold">Valid Gate Pass</h5>
+                <div class="text-start mt-3">
+                    <p class="mb-1"><strong>Name:</strong> ${result.name}</p>
+                    <p class="mb-1"><strong>ID:</strong> ${result.requested_by}</p>
+                    <p class="mb-1"><strong>Role:</strong> ${result.role}</p>
+                    <p class="mb-1"><strong>Reason:</strong> ${result.reason}</p>
+                    <p class="mb-0"><strong>Exit Time:</strong> ${new Date(result.exit_timestamp).toLocaleString()}</p>
+                </div>
+            </div>`;
+    } else {
+        document.getElementById('scanStatus').textContent = 'Invalid ✗';
+        body.innerHTML = `
+            <div class="text-center">
+                <i class="bi bi-x-circle-fill text-danger" style="font-size: 3rem;"></i>
+                <h5 class="mt-2 text-danger fw-bold">Invalid Pass</h5>
+                <p class="text-muted">${result.message}</p>
+            </div>`;
+    }
+}
+</script>
+{% endblock %}

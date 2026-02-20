@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard — Gate Pass{% endblock %}
+
+{% block navbar %}
+<nav class="navbar navbar-expand-lg navbar-custom">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand" href="{{ url_for('student.dashboard') }}">
+            <img src="{{ url_for('static', filename='logo.jpeg') }}" alt="College Logo" style="height: 36px; border-radius: 50%; margin-right: 8px;">
+            <i class="bi bi-qr-code-scan me-2"></i>Gate Pass
+        </a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav">
+            <i class="bi bi-list text-white" style="font-size: 1.5rem;"></i>
+        </button>
+        <div class="collapse navbar-collapse" id="nav">
+            <ul class="navbar-nav ms-auto align-items-center gap-2">
+                <li class="nav-item">
+                    <span class="nav-link"><i class="bi bi-person-circle me-1"></i>{{ student_name }}</span>
+                </li>
+                <li class="nav-item">
+                    <span class="badge bg-info text-dark">Student</span>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-1"></i>Logout</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="container py-3 fade-in">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h4 class="fw-bold mb-1">Welcome, {{ student_name }}</h4>
+            <p class="text-muted mb-0">Submit gate pass requests and track your permits</p>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-4">
+            <div class="stat-card bg-white">
+                <div class="stat-value text-warning">{{ pending|length }}</div>
+                <div class="stat-label">Pending</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="stat-card bg-white">
+                <div class="stat-value text-success">{{ approved|length }}</div>
+                <div class="stat-label">Approved</div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="stat-card bg-white">
+                <div class="stat-value text-danger">{{ rejected|length }}</div>
+                <div class="stat-label">Rejected</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- New Request Form -->
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header py-3">
+                    <h5 class="mb-0"><i class="bi bi-plus-circle me-2 text-primary"></i>New Request</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('student.submit_request') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <div class="mb-3">
+                            <label for="reason" class="form-label fw-semibold">Reason for Leave</label>
+                            <textarea class="form-control" id="reason" name="reason" rows="3" placeholder="Describe your reason..." required></textarea>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label for="out_time" class="form-label fw-semibold">Out Time</label>
+                                <input type="time" class="form-control" id="out_time" name="out_time" required>
+                            </div>
+                            <div class="col-6">
+                                <label for="in_time" class="form-label fw-semibold">Return Time</label>
+                                <input type="time" class="form-control" id="in_time" name="in_time" required>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-send me-1"></i> Submit Request
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Request Status -->
+        <div class="col-lg-7">
+            <!-- Approved (with QR) -->
+            {% if approved %}
+            <div class="card mb-3">
+                <div class="card-header py-3">
+                    <h5 class="mb-0"><i class="bi bi-check-circle me-2 text-success"></i>Approved Permits</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr><th>Date</th><th>Reason</th><th>Time</th><th>QR</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for req in approved %}
+                                <tr>
+                                    <td class="text-nowrap">{{ req.datetime }}</td>
+                                    <td>{{ req.reason[:40] }}{% if req.reason|length > 40 %}...{% endif %}</td>
+                                    <td class="text-nowrap">{{ req.out_time }} - {{ req.in_time }}</td>
+                                    <td>
+                                        {% if req.qr_base64 and not req.qr_used %}
+                                            <button class="btn btn-sm btn-outline-primary" onclick="showQR('{{ req.qr_base64 }}')">
+                                                <i class="bi bi-qr-code"></i> View
+                                            </button>
+                                        {% elif req.qr_used %}
+                                            <span class="badge bg-secondary">Used</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Pending -->
+            {% if pending %}
+            <div class="card mb-3">
+                <div class="card-header py-3">
+                    <h5 class="mb-0"><i class="bi bi-hourglass-split me-2 text-warning"></i>Pending HOD Approval</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr><th>Date</th><th>Reason</th><th>Time</th><th>Status</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for req in pending %}
+                                <tr>
+                                    <td class="text-nowrap">{{ req.datetime }}</td>
+                                    <td>{{ req.reason[:40] }}{% if req.reason|length > 40 %}...{% endif %}</td>
+                                    <td class="text-nowrap">{{ req.out_time }} - {{ req.in_time }}</td>
+                                    <td><span class="badge badge-pending_hod">Pending HOD</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Rejected -->
+            {% if rejected %}
+            <div class="card">
+                <div class="card-header py-3">
+                    <h5 class="mb-0"><i class="bi bi-x-circle me-2 text-danger"></i>Rejected</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr><th>Date</th><th>Reason</th><th>Status</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for req in rejected %}
+                                <tr>
+                                    <td>{{ req.datetime }}</td>
+                                    <td>{{ req.reason[:50] }}</td>
+                                    <td><span class="badge badge-rejected">Rejected</span></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if not approved and not pending and not rejected %}
+            <div class="card">
+                <div class="card-body text-center py-5 text-muted">
+                    <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                    <p class="mt-2 mb-0 fw-semibold">No requests yet</p>
+                    <p class="small">Submit your first gate pass request using the form</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- QR Modal -->
+<div class="modal fade" id="qrModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content" style="border-radius: var(--radius);">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold">Your Gate Pass QR Code</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center py-4">
+                <img id="qrImage" src="" alt="QR Code" class="img-fluid" style="max-width: 280px;">
+                <p class="text-muted mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>Show this QR code to Security for exit verification.</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function showQR(base64) {
+    document.getElementById('qrImage').src = 'data:image/png;base64,' + base64;
+    new bootstrap.Modal(document.getElementById('qrModal')).show();
+}
+</script>
+{% endblock %}
